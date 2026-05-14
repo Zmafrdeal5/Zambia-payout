@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GenesysPay — Payout</title>
+  <style>
+    /* ── Reset & Base ───────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:      #6C47FF;
+      --brand-lite: #8B6BFF;
+      --brand-dark: #4A2ED9;
+      --accent:     #00D4A0;
+      --accent-dark:#00A880;
+      --warn:       #FF6B6B;
+      --warn-dark:  #D94F4F;
+      --gold:       #FFB547;
+      --bg:         #0D0E1C;
+      --surface:    #14162A;
+      --card:       #1C1F3A;
+      --border:     #2A2D4E;
+      --text:       #E8EAF6;
+      --muted:      #7B82B0;
+      --success-bg: #0A2420;
+      --success-fg: #00D4A0;
+      --error-bg:   #280D0D;
+      --error-fg:   #FF6B6B;
+      --pending-bg: #1A160A;
+      --pending-fg: #FFB547;
+      --radius:     14px;
+      --shadow:     0 8px 40px rgba(0,0,0,.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 80px;
+    }
+
+    /* ── Background Orbs ────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 10% 10%, rgba(108,71,255,.15) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 90% 80%, rgba(0,212,160,.10) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* ── Topbar ─────────────────────────────────────────── */
+    .topbar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--brand), var(--accent));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 900; color: #fff;
+      box-shadow: 0 4px 16px rgba(108,71,255,.4);
+    }
+    .logo-text { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+    .logo-sub  { font-size: .75rem; color: var(--muted); }
+    .badge {
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: #fff; font-size: .72rem; font-weight: 600;
+      padding: 5px 12px; border-radius: 20px;
+      letter-spacing: .5px;
+    }
+
+    /* ── Main Card ──────────────────────────────────────── */
+    .card {
+      width: 100%; max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+    }
+
+    .card-title {
+      font-size: 1.25rem; font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-sub {
+      font-size: .85rem; color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    /* ── Form ───────────────────────────────────────────── */
+    .form-row { display: flex; gap: 12px; }
+    .form-row .field { flex: 1; }
+
+    .field { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: .8rem; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: .6px;
+      margin-bottom: 7px;
+    }
+    label span.req { color: var(--brand-lite); margin-left: 2px; }
+
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      appearance: none;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus, select:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(108,71,255,.18);
+    }
+    .input-wrap { position: relative; }
+    .input-prefix {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted); font-size: .9rem; pointer-events: none;
+    }
+    .input-wrap input { padding-left: 38px; }
+
+    .field-error {
+      font-size: .78rem; color: var(--warn);
+      margin-top: 5px; display: none;
+    }
+    .field.has-error input,
+    .field.has-error select {
+      border-color: var(--warn);
+      box-shadow: 0 0 0 3px rgba(255,107,107,.15);
+    }
+    .field.has-error .field-error { display: block; }
+
+    select option { background: var(--card); }
+
+    /* ── Submit Button ──────────────────────────────────── */
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 1rem; font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 6px 24px rgba(108,71,255,.4);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 8px;
+    }
+    .btn-submit:hover:not(:disabled) {
+      opacity: .92; transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(108,71,255,.5);
+    }
+    .btn-submit:active:not(:disabled) { transform: translateY(0); }
+    .btn-submit:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* ── Spinner ────────────────────────────────────────── */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 3px solid rgba(255,255,255,.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast Notification ─────────────────────────────── */
+    #toast-container {
+      position: fixed; top: 20px; right: 20px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px;
+      max-width: 360px;
+    }
+    .toast {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex; align-items: flex-start; gap: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5);
+      border-left: 4px solid transparent;
+      animation: slideIn .35s ease;
+      position: relative;
+    }
+    .toast.success { border-color: var(--accent); }
+    .toast.error   { border-color: var(--warn);   }
+    .toast.info    { border-color: var(--brand);   }
+    .toast.warning { border-color: var(--gold);    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(60px); }
+      to   { opacity: 1; transform: translateX(0);    }
+    }
+    @keyframes slideOut {
+      to { opacity: 0; transform: translateX(60px); height: 0; padding: 0; margin: 0; }
+    }
+    .toast-icon  { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+    .toast-body  { flex: 1; }
+    .toast-title { font-size: .88rem; font-weight: 700; margin-bottom: 2px; }
+    .toast-msg   { font-size: .8rem;  color: var(--muted); line-height: 1.4; }
+    .toast-close {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 1rem; padding: 0; line-height: 1;
+    }
+
+    /* ── Receipt ────────────────────────────────────────── */
+    #receipt-section { width: 100%; max-width: 520px; margin-top: 20px; display: none; }
+
+    .receipt-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      animation: popIn .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.92) translateY(20px); }
+      to   { opacity: 1; transform: scale(1)   translateY(0);    }
+    }
+
+    .receipt-header {
+      padding: 24px 24px 20px;
+      display: flex; align-items: center; gap: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-icon-wrap {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+    .status-icon-wrap.success { background: rgba(0,212,160,.12); }
+    .status-icon-wrap.failed  { background: rgba(255,107,107,.12); }
+    .status-icon-wrap.pending { background: rgba(255,181,71,.12);  }
+    .status-icon-wrap.submitted { background: rgba(108,71,255,.12); }
+
+    .receipt-status-text {
+      font-size: 1.15rem; font-weight: 700; margin-bottom: 3px;
+    }
+    .receipt-status-text.success { color: var(--accent); }
+    .receipt-status-text.failed  { color: var(--warn);   }
+    .receipt-status-text.pending { color: var(--gold);   }
+    .receipt-status-text.submitted { color: var(--brand-lite); }
+    .receipt-timestamp { font-size: .8rem; color: var(--muted); }
+
+    .receipt-amount {
+      text-align: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .amount-label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+    .amount-value { font-size: 2.6rem; font-weight: 800; letter-spacing: -1px; }
+    .amount-value .currency { font-size: 1.3rem; font-weight: 600; margin-right: 4px; color: var(--muted); }
+    .amount-fee   { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+    .receipt-rows { padding: 16px 24px; }
+    .receipt-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      gap: 12px;
+    }
+    .receipt-row:last-child { border-bottom: none; }
+    .row-label { font-size: .8rem; color: var(--muted); flex-shrink: 0; }
+    .row-value { font-size: .85rem; font-weight: 600; text-align: right; word-break: break-all; }
+    .row-value.mono { font-family: 'Courier New', monospace; font-size: .78rem; }
+    .row-value.chip {
+      background: rgba(108,71,255,.15);
+      color: var(--brand-lite);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: .75rem;
+    }
+    .row-value.chip.success { background: rgba(0,212,160,.12); color: var(--accent); }
+    .row-value.chip.failed  { background: rgba(255,107,107,.12); color: var(--warn); }
+    .row-value.chip.pending { background: rgba(255,181,71,.12); color: var(--gold); }
+    .row-value.chip.submitted { background: rgba(108,71,255,.12); color: var(--brand-lite); }
+
+    /* Error detail box inside receipt */
+    .error-box {
+      margin: 0 24px 16px;
+      background: var(--error-bg);
+      border: 1px solid rgba(255,107,107,.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .error-box-title { font-size: .8rem; font-weight: 700; color: var(--warn); margin-bottom: 5px; }
+    .error-box-msg   { font-size: .82rem; color: #e0a0a0; line-height: 1.5; }
+    .error-code-tag  {
+      display: inline-block;
+      background: rgba(255,107,107,.15);
+      color: var(--warn);
+      font-family: monospace; font-size: .73rem;
+      padding: 2px 8px; border-radius: 5px;
+      margin-top: 6px;
+    }
+
+    .receipt-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex; gap: 10px;
+    }
+    .btn-outline {
+      flex: 1;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px;
+      font-size: .85rem; font-weight: 600;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .btn-outline:hover { border-color: var(--brand); background: rgba(108,71,255,.08); }
+    .btn-poll {
+      flex: 1;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border: none;
+      color: #fff;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: .85rem; font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity .2s;
+    }
+    .btn-poll:hover  { opacity: .88; }
+    .btn-poll .spinner { width: 14px; height: 14px; border-width: 2px; }
+
+    /* Pending pulsing ring */
+    .pulse-ring {
+      position: absolute;
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      animation: pulse 1.6s ease-out infinite;
+      opacity: 0;
+    }
+    @keyframes pulse {
+      0%   { opacity: .8; transform: scale(.9); }
+      100% { opacity: 0;  transform: scale(1.6); }
+    }
+
+    /* ── Processing Overlay ─────────────────────────────── */
+    #processing-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 8888;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(6px);
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px;
+    }
+    #processing-overlay.active { display: flex; }
+    .overlay-spinner {
+      width: 64px; height: 64px;
+      border: 5px solid rgba(108,71,255,.2);
+      border-top-color: var(--brand);
+      border-right-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .9s ease-in-out infinite;
+    }
+    .overlay-text { font-size: 1rem; color: var(--text); font-weight: 600; }
+    .overlay-sub  { font-size: .85rem; color: var(--muted); }
+
+    /* ── Balance Info Box ───────────────────────────────── */
+    .balance-box {
+      margin: 0 24px 16px;
+      background: rgba(108,71,255,.07);
+      border: 1px solid rgba(108,71,255,.2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex; gap: 24px; justify-content: space-around;
+    }
+    .balance-item { text-align: center; }
+    .balance-label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .balance-value { font-size: .95rem; font-weight: 700; margin-top: 3px; }
+
+    /* ── Footer note ────────────────────────────────────── */
+    .footer-note {
+      margin-top: 24px;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .footer-note a { color: var(--brand-lite); text-decoration: none; }
+
+    /* ── Responsive ─────────────────────────────────────── */
+    @media (max-width: 420px) {
+      .card { padding: 24px 18px; }
+      .form-row { flex-direction: column; gap: 0; }
+      .receipt-header { flex-direction: column; text-align: center; }
+      .balance-box { flex-direction: column; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Processing Overlay -->
+<div id="processing-overlay">
+  <div class="overlay-spinner"></div>
+  <div class="overlay-text">Processing Payout…</div>
+  <div class="overlay-sub">Please wait, this may take a few seconds.</div>
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">G</div>
+    <div>
+      <div class="logo-text">GenesysPay</div>
+      <div class="logo-sub">Mobile Money Payouts</div>
+    </div>
+  </div>
+  <div class="badge">LIVE</div>
+</div>
+
+<!-- Payout Form Card -->
+<div class="card">
+  <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#6C47FF,#00D4A0);"></div>
+  <div class="card-title">Send Money</div>
+  <div class="card-sub">Transfer funds directly to a mobile money wallet</div>
+
+  <form id="payout-form" novalidate>
+
+    <div class="form-row">
+      <div class="field" id="field-country">
+        <label>Country <span class="req">*</span></label>
+        <select id="country" name="country" required>
+          <option value="">Select country…</option>
+          <option value="ZM">🇿🇲 Zambia (ZMW)</option>
+          <option value="CD">🇨🇩 DR Congo (CDF)</option>
+        </select>
+        <div class="field-error" id="err-country">Please select a country.</div>
+      </div>
+
+      <div class="field" id="field-method">
+        <label>Network <span class="req">*</span></label>
+        <select id="method" name="method" required disabled>
+          <option value="">Select network…</option>
+        </select>
+        <div class="field-error" id="err-method">Please select a network.</div>
+      </div>
+    </div>
+
+    <div class="field" id="field-phone">
+      <label>Phone Number <span class="req">*</span></label>
+      <div class="input-wrap">
+        <span class="input-prefix">📱</span>
+        <input type="tel" id="phone_number" name="phone_number" placeholder="e.g. 260773317519" required />
+      </div>
+      <div class="field-error" id="err-phone">Enter a valid phone number.</div>
+    </div>
+
+    <div class="field" id="field-beneficiary-name">
+      <label>Beneficiary Name <span class="req">*</span></label>
+      <div class="input-wrap">
+        <span class="input-prefix">👤</span>
+        <input type="text" id="beneficiary_name" name="beneficiary_name" placeholder="Full name of recipient" required />
+      </div>
+      <div class="field-error" id="err-beneficiary-name">Beneficiary name is required.</div>
+    </div>
+
+    <div class="field" id="field-email">
+      <label>Beneficiary Email <span style="color:var(--muted);font-size:.75rem;">(optional)</span></label>
+      <div class="input-wrap">
+        <span class="input-prefix">✉️</span>
+        <input type="email" id="beneficiary_email" name="beneficiary_email" placeholder="recipient@example.com" />
+      </div>
+      <div class="field-error" id="err-email">Enter a valid email address.</div>
+    </div>
+
+    <div class="field" id="field-amount">
+      <label>Amount <span class="req">*</span></label>
+      <div class="input-wrap">
+        <span class="input-prefix" id="currency-prefix">💰</span>
+        <input type="number" id="amount" name="amount" placeholder="0.00" min="0.01" step="0.01" required />
+      </div>
+      <div class="field-error" id="err-amount">Enter a valid amount (minimum 0.01).</div>
+    </div>
+
+    <button type="submit" class="btn-submit" id="submit-btn">
+      <div class="spinner" id="btn-spinner"></div>
+      <span id="btn-text">Send Payout</span>
+    </button>
+
+  </form>
+</div>
+
+<!-- Receipt Section -->
+<div id="receipt-section">
+  <div class="receipt-card" id="receipt-card">
+
+    <!-- Header -->
+    <div class="receipt-header" id="receipt-header">
+      <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+        <div class="status-icon-wrap" id="receipt-status-icon"></div>
+        <div class="pulse-ring" id="pulse-ring" style="display:none;"></div>
+      </div>
+      <div>
+        <div class="receipt-status-text" id="receipt-status-text"></div>
+        <div class="receipt-timestamp" id="receipt-timestamp"></div>
+      </div>
+    </div>
+
+    <!-- Amount -->
+    <div class="receipt-amount" id="receipt-amount-block">
+      <div class="amount-label">Amount Sent</div>
+      <div class="amount-value">
+        <span class="currency" id="receipt-currency"></span>
+        <span id="receipt-amount"></span>
+      </div>
+      <div class="amount-fee" id="receipt-fee"></div>
+    </div>
+
+    <!-- Balance Block (shown when available) -->
+    <div class="balance-box" id="receipt-balance" style="display:none;">
+      <div class="balance-item">
+        <div class="balance-label">Previous Balance</div>
+        <div class="balance-value" id="bal-prev"></div>
+      </div>
+      <div class="balance-item">
+        <div class="balance-label">Current Balance</div>
+        <div class="balance-value" id="bal-curr"></div>
+      </div>
+    </div>
+
+    <!-- Error Detail (shown on failure) -->
+    <div class="error-box" id="receipt-error-box" style="display:none;">
+      <div class="error-box-title">⚠️ What went wrong</div>
+      <div class="error-box-msg" id="error-msg-detail"></div>
+      <div id="error-code-tag" class="error-code-tag" style="display:none;"></div>
+    </div>
+
+    <!-- Rows -->
+    <div class="receipt-rows" id="receipt-rows"></div>
+
+    <!-- Footer Buttons -->
+    <div class="receipt-footer">
+      <button class="btn-outline" onclick="resetForm()">New Payout</button>
+      <button class="btn-poll" id="poll-btn" onclick="pollStatus()">
+        <div class="spinner" id="poll-spinner"></div>
+        <span id="poll-text">Refresh Status</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer-note">
+  Powered by <a href="https://genesyspay.com" target="_blank">GenesysPay</a> &mdash;
+  Transactions are processed asynchronously. Final status may take a moment.<br>
+  Use "Refresh Status" to get the latest update.
+</div>
+
+<script>
+  /* ══════════════════════════════════════════════════════
+     CONFIG
+  ══════════════════════════════════════════════════════ */
+  const BASE_URL = "https://server-7cle.onrender.com"; // Replace with your real server URL
+
+  const METHODS = {
+    ZM: [
+      { slug: "airtel", label: "Airtel" },
+      { slug: "mtn",    label: "MTN"    },
+      { slug: "zamtel", label: "Zamtel" },
+    ],
+    CD: [
+      { slug: "mpesa",     label: "M-Pesa"    },
+      { slug: "airtel",    label: "Airtel"    },
+      { slug: "orange",    label: "Orange"    },
+      { slug: "afrimoney", label: "Afrimoney" },
+    ],
+  };
+
+  const CURRENCIES = { ZM: "ZMW", CD: "CDF" };
+
+  /* ── Current receipt state ── */
+  let currentTxRef = null;
+  let currentTransactionId = null;
+  let pollTimer = null;
+
+  /* ══════════════════════════════════════════════════════
+     COUNTRY → METHOD POPULATION
+  ══════════════════════════════════════════════════════ */
+  document.getElementById("country").addEventListener("change", function () {
+    const code = this.value;
+    const methodSelect = document.getElementById("method");
+    methodSelect.innerHTML = '<option value="">Select network…</option>';
+
+    if (code && METHODS[code]) {
+      METHODS[code].forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.slug;
+        opt.textContent = m.label;
+        methodSelect.appendChild(opt);
+      });
+      methodSelect.disabled = false;
+
+      // Update currency prefix
+      const cur = CURRENCIES[code] || "";
+      document.getElementById("currency-prefix").textContent = cur;
+      document.getElementById("amount").placeholder = `0.00 ${cur}`;
+    } else {
+      methodSelect.disabled = true;
+      document.getElementById("currency-prefix").textContent = "💰";
+    }
+    clearFieldError("field-country", "err-country");
+  });
+
+  /* ══════════════════════════════════════════════════════
+     FORM VALIDATION
+  ══════════════════════════════════════════════════════ */
+  function setFieldError(fieldId, errId, msg) {
+    const field = document.getElementById(fieldId);
+    const err   = document.getElementById(errId);
+    if (field) field.classList.add("has-error");
+    if (err) { err.textContent = msg; }
+  }
+  function clearFieldError(fieldId, errId) {
+    const field = document.getElementById(fieldId);
+    const err   = document.getElementById(errId);
+    if (field) field.classList.remove("has-error");
+    if (err) err.textContent = "";
+  }
+
+  function validateForm() {
+    let valid = true;
+    const country  = document.getElementById("country").value.trim();
+    const method   = document.getElementById("method").value.trim();
+    const phone    = document.getElementById("phone_number").value.trim();
+    const name     = document.getElementById("beneficiary_name").value.trim();
+    const email    = document.getElementById("beneficiary_email").value.trim();
+    const amount   = document.getElementById("amount").value.trim();
+
+    if (!country) { setFieldError("field-country", "err-country", "Please select a country."); valid = false; }
+    else clearFieldError("field-country", "err-country");
+
+    if (!method) { setFieldError("field-method", "err-method", "Please select a network."); valid = false; }
+    else clearFieldError("field-method", "err-method");
+
+    if (!phone || phone.length < 8) { setFieldError("field-phone", "err-phone", "Enter a valid phone number (include country code)."); valid = false; }
+    else clearFieldError("field-phone", "err-phone");
+
+    if (!name) { setFieldError("field-beneficiary-name", "err-beneficiary-name", "Beneficiary name is required."); valid = false; }
+    else clearFieldError("field-beneficiary-name", "err-beneficiary-name");
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError("field-email", "err-email", "Enter a valid email address."); valid = false;
+    } else clearFieldError("field-email", "err-email");
+
+    if (!amount || isNaN(amount) || Number(amount) < 0.01) {
+      setFieldError("field-amount", "err-amount", "Enter a valid amount (minimum 0.01)."); valid = false;
+    } else clearFieldError("field-amount", "err-amount");
+
+    return valid;
+  }
+
+  /* ══════════════════════════════════════════════════════
+     TOAST NOTIFICATIONS
+  ══════════════════════════════════════════════════════ */
+  function showToast(type, title, message, duration = 5000) {
+    const icons = { success: "✅", error: "❌", info: "ℹ️", warning: "⚠️" };
+    const container = document.getElementById("toast-container");
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+      <div class="toast-icon">${icons[type] || "ℹ️"}</div>
+      <div class="toast-body">
+        <div class="toast-title">${title}</div>
+        <div class="toast-msg">${message}</div>
+      </div>
+      <button class="toast-close" onclick="dismissToast(this)">×</button>
+    `;
+    container.appendChild(toast);
+    if (duration > 0) setTimeout(() => dismissToast(toast.querySelector(".toast-close")), duration);
+  }
+  function dismissToast(closeBtn) {
+    const toast = closeBtn.closest(".toast");
+    if (!toast) return;
+    toast.style.animation = "slideOut .3s ease forwards";
+    setTimeout(() => toast.remove(), 300);
+  }
+
+  /* ══════════════════════════════════════════════════════
+     LOADING STATE
+  ══════════════════════════════════════════════════════ */
+  function setLoading(on) {
+    const btn     = document.getElementById("submit-btn");
+    const spinner = document.getElementById("btn-spinner");
+    const text    = document.getElementById("btn-text");
+    const overlay = document.getElementById("processing-overlay");
+
+    btn.disabled = on;
+    spinner.style.display = on ? "block" : "none";
+    text.textContent = on ? "Processing…" : "Send Payout";
+    overlay.classList.toggle("active", on);
+  }
+
+  /* ══════════════════════════════════════════════════════
+     RECEIPT RENDERING
+  ══════════════════════════════════════════════════════ */
+  function renderReceipt(data, isError) {
+    const receipt = data.receipt || {};
+    const status  = (receipt.status || "pending").toLowerCase();
+
+    // Save for polling
+    currentTxRef          = receipt.tx_ref;
+    currentTransactionId  = receipt.transaction_id;
+
+    // Status icon & text
+    const icons = { success: "✅", failed: "❌", pending: "⏳", submitted: "🚀", cancelled: "🚫" };
+    const labels = { success: "Payout Successful", failed: "Payout Failed", pending: "Payout Pending", submitted: "Payout Submitted", cancelled: "Payout Cancelled" };
+
+    const iconWrap  = document.getElementById("receipt-status-icon");
+    const statusTxt = document.getElementById("receipt-status-text");
+    const pulseRing = document.getElementById("pulse-ring");
+
+    iconWrap.className  = `status-icon-wrap ${status}`;
+    iconWrap.textContent = icons[status] || "⏳";
+    statusTxt.className  = `receipt-status-text ${status}`;
+    statusTxt.textContent = labels[status] || status.toUpperCase();
+
+    // Pulse ring for pending/submitted
+    pulseRing.style.display = (status === "pending" || status === "submitted") ? "block" : "none";
+
+    // Timestamp
+    const ts = receipt.timestamp ? new Date(receipt.timestamp).toLocaleString() : new Date().toLocaleString();
+    document.getElementById("receipt-timestamp").textContent = ts;
+
+    // Amount
+    document.getElementById("receipt-currency").textContent = receipt.currency || "";
+    document.getElementById("receipt-amount").textContent   = parseFloat(receipt.amount || 0).toFixed(2);
+    const feeEl = document.getElementById("receipt-fee");
+    if (receipt.fee && receipt.total_amount) {
+      feeEl.textContent = `Fee: ${receipt.currency} ${parseFloat(receipt.fee).toFixed(2)} — Total deducted: ${receipt.currency} ${parseFloat(receipt.total_amount).toFixed(2)}`;
+    } else {
+      feeEl.textContent = "";
+    }
+
+    // Balance
+    const balBox = document.getElementById("receipt-balance");
+    if (receipt.account_balance) {
+      const b = receipt.account_balance;
+      document.getElementById("bal-prev").textContent = `${receipt.currency} ${parseFloat(b.previous_balance||0).toFixed(2)}`;
+      document.getElementById("bal-curr").textContent = `${receipt.currency} ${parseFloat(b.current_balance||0).toFixed(2)}`;
+      balBox.style.display = "flex";
+    } else {
+      balBox.style.display = "none";
+    }
+
+    // Error detail box
+    const errBox = document.getElementById("receipt-error-box");
+    if (isError || status === "failed") {
+      document.getElementById("error-msg-detail").textContent = receipt.message || data.message || "An error occurred.";
+      const codeTag = document.getElementById("error-code-tag");
+      if (receipt.error_code || data.error_code) {
+        codeTag.textContent = `Error code: ${receipt.error_code || data.error_code}`;
+        codeTag.style.display = "inline-block";
+      } else {
+        codeTag.style.display = "none";
+      }
+      // Show failure_reason if available
+      if (receipt.failure_reason) {
+        document.getElementById("error-msg-detail").textContent +=
+          `\n\nFailure reason: ${receipt.failure_reason}`;
+      }
+      errBox.style.display = "block";
+    } else {
+      errBox.style.display = "none";
+    }
+
+    // Receipt rows
+    const rows = [];
+    if (receipt.tx_ref)           rows.push(["Transaction Ref", receipt.tx_ref, "mono"]);
+    if (receipt.transaction_id)   rows.push(["Transaction ID",  receipt.transaction_id, "mono"]);
+    if (receipt.phone_number)     rows.push(["Phone Number",    receipt.phone_number]);
+    if (receipt.beneficiary_name) rows.push(["Beneficiary",     receipt.beneficiary_name]);
+    if (receipt.method)           rows.push(["Network",         receipt.method]);
+    if (receipt.country)          rows.push(["Country",         receipt.country]);
+    if (!isError && receipt.message) rows.push(["Message",      receipt.message]);
+
+    const rowStatus = { success: "success", failed: "failed", pending: "pending", submitted: "submitted" }[status] || "";
+    rows.unshift(["Status", labels[status] || status.toUpperCase(), `chip ${rowStatus}`]);
+
+    const rowsContainer = document.getElementById("receipt-rows");
+    rowsContainer.innerHTML = rows.map(([label, value, cls]) =>
+      `<div class="receipt-row">
+        <span class="row-label">${label}</span>
+        <span class="row-value ${cls || ""}">${escHtml(String(value || "—"))}</span>
+      </div>`
+    ).join("");
+
+    // Show receipt section
+    document.getElementById("receipt-section").style.display = "block";
+    document.getElementById("receipt-section").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // Auto-poll if pending/submitted
+    if (status === "pending" || status === "submitted") {
+      schedulePoll();
+    }
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ══════════════════════════════════════════════════════
+     FORM SUBMIT
+  ══════════════════════════════════════════════════════ */
+  document.getElementById("payout-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (!validateForm()) {
+      showToast("warning", "Fix the errors", "Please fill in all required fields correctly.");
+      return;
+    }
+
+    setLoading(true);
+
+    const payload = {
+      country:           document.getElementById("country").value.trim(),
+      method:            document.getElementById("method").value.trim(),
+      phone_number:      document.getElementById("phone_number").value.trim(),
+      beneficiary_name:  document.getElementById("beneficiary_name").value.trim(),
+      amount:            parseFloat(document.getElementById("amount").value),
+    };
+    const email = document.getElementById("beneficiary_email").value.trim();
+    if (email) payload.beneficiary_email = email;
+
+    try {
+      const res = await fetch(`${BASE_URL}/api/payout`, {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      setLoading(false);
+
+      if (res.ok && data.status === "success") {
+        showToast("success", "Payout Initiated", data.message || "Funds are being sent.");
+        renderReceipt(data, false);
+      } else {
+        // Server returned an error response
+        const errMsg = data.message || "Payout request failed.";
+        const errCode = data.error_code || "";
+        showToast("error", "Payout Failed", `${errMsg}${errCode ? ` (${errCode})` : ""}`, 8000);
+
+        // Show field-level errors if provided
+        if (data.errors) {
+          const fieldMap = {
+            country:          ["field-country", "err-country"],
+            method:           ["field-method",  "err-method"],
+            phone_number:     ["field-phone",   "err-phone"],
+            beneficiary_name: ["field-beneficiary-name", "err-beneficiary-name"],
+            beneficiary_email:["field-email",   "err-email"],
+            amount:           ["field-amount",  "err-amount"],
+          };
+          Object.entries(data.errors).forEach(([key, msg]) => {
+            if (fieldMap[key]) setFieldError(fieldMap[key][0], fieldMap[key][1], msg);
+          });
+        }
+
+        if (data.receipt) {
+          renderReceipt(data, true);
+        }
+      }
+    } catch (networkErr) {
+      setLoading(false);
+      showToast("error", "Network Error", "Could not reach the server. Check your internet connection and try again.", 8000);
+      console.error("[Network Error]", networkErr);
+    }
+  });
+
+  /* ══════════════════════════════════════════════════════
+     POLL STATUS
+  ══════════════════════════════════════════════════════ */
+  async function pollStatus() {
+    if (!currentTxRef) return;
+
+    const pollBtn     = document.getElementById("poll-btn");
+    const pollSpinner = document.getElementById("poll-spinner");
+    const pollText    = document.getElementById("poll-text");
+
+    pollBtn.disabled = true;
+    pollSpinner.style.display = "block";
+    pollText.textContent = "Checking…";
+
+    try {
+      const res  = await fetch(`${BASE_URL}/api/payout/ref/${encodeURIComponent(currentTxRef)}`);
+      const data = await res.json();
+
+      if (res.ok && data.status === "success") {
+        const txData = data.data || {};
+        const status = (txData.status || "").toLowerCase();
+        const statusMap = { success: "success", failed: "failed", cancelled: "cancelled", submitted: "submitted", pending: "pending" };
+
+        // Rebuild a receipt-like object from API data
+        const synthetic = {
+          receipt: {
+            tx_ref:           txData.tx_ref || currentTxRef,
+            transaction_id:   txData.transaction_id || currentTransactionId,
+            status:           statusMap[status] || "pending",
+            amount:           txData.amount,
+            fee:              txData.fee,
+            total_amount:     txData.total_amount,
+            currency:         txData.currency,
+            method:           txData.payment_method || "",
+            phone_number:     txData.mobile_money?.phone_number || "",
+            message:          txData.summary || "",
+            failure_reason:   txData.failure_reason || null,
+            account_balance:  txData.account_balance || null,
+            timestamp:        txData.updated_at || txData.created_at,
+          },
+        };
+
+        renderReceipt(synthetic, statusMap[status] === "failed");
+
+        const label = { success: "Payout completed!", failed: "Payout failed.", pending: "Still pending.", submitted: "Submitted to provider." }[statusMap[status]] || "Status updated.";
+        showToast(statusMap[status] === "success" ? "success" : statusMap[status] === "failed" ? "error" : "info", "Status Updated", label, 5000);
+
+        if (statusMap[status] !== "pending" && statusMap[status] !== "submitted") {
+          clearTimeout(pollTimer);
+        }
+      } else {
+        showToast("warning", "Status Check Failed", data.message || "Could not retrieve status.", 5000);
+      }
+    } catch (err) {
+      showToast("error", "Network Error", "Failed to reach server. Try again.", 5000);
+    } finally {
+      pollBtn.disabled = false;
+      pollSpinner.style.display = "none";
+      pollText.textContent = "Refresh Status";
+    }
+  }
+
+  /* Auto-poll every 12 seconds while pending */
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      const status = document.getElementById("receipt-status-text")?.textContent || "";
+      if (status.includes("Pending") || status.includes("Submitted")) {
+        await pollStatus();
+        schedulePoll();
+      }
+    }, 12000);
+  }
+
+  /* ══════════════════════════════════════════════════════
+     RESET
+  ══════════════════════════════════════════════════════ */
+  function resetForm() {
+    clearTimeout(pollTimer);
+    document.getElementById("payout-form").reset();
+    document.getElementById("method").disabled = true;
+    document.getElementById("method").innerHTML = '<option value="">Select network…</option>';
+    document.getElementById("currency-prefix").textContent = "💰";
+    document.getElementById("amount").placeholder = "0.00";
+    document.getElementById("receipt-section").style.display = "none";
+    currentTxRef = null;
+    currentTransactionId = null;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Clear all field errors
+    ["field-country","field-method","field-phone","field-beneficiary-name","field-email","field-amount"].forEach(id => {
+      document.getElementById(id)?.classList.remove("has-error");
+    });
+  }
+
+  /* Live clear errors on input */
+  ["country","method","phone_number","beneficiary_name","beneficiary_email","amount"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      const map = {
+        country: ["field-country","err-country"],
+        method:  ["field-method","err-method"],
+        phone_number: ["field-phone","err-phone"],
+        beneficiary_name: ["field-beneficiary-name","err-beneficiary-name"],
+        beneficiary_email: ["field-email","err-email"],
+        amount: ["field-amount","err-amount"],
+      };
+      if (map[id]) clearFieldError(map[id][0], map[id][1]);
+    });
+  });
+</script>
+</body>
+</html>
